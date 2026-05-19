@@ -3,10 +3,12 @@ package handler
 import (
 	"context"
 	//"errors"
-	//"net/http"
+	"net/http"
+	"log"
 
 	//"github.com/bus-logistics/backend/repository"
-	//"github.com/bus-logistics/backend/service"
+	// "github.com/bus-logistics/backend/service"
+	"github.com/bus-logistics/backend/utils"
 	"github.com/labstack/echo/v4"
 )
 
@@ -26,9 +28,30 @@ func NewPasswordResetHandler(resetService PasswordResetServiceInterface) *Passwo
 
 // RequestReset POST /api/v1/auth/password-reset/request
 // パスワードリセットトークンを発行する（メール送信は現在ログ出力）
+// セキュリティ配慮（ユーザー列挙対策）：入力されたメールアドレスが未登録であっても、エラーにはせず一律で成功レスポンスを返す
 func (h *PasswordResetHandler) RequestReset(c echo.Context) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("-----handler/auth_reset.go RequestReset called-----")
+
+	var req struct {
+		Email string `json:"email"`
+	}
+	if err := c.Bind(&req); err != nil {
+		return utils.NewAppError(http.StatusBadRequest, "BAD_REQUEST", "invalid request body") 
+	}
+	if utils.IsEmpty(req.Email) {
+		return utils.NewAppError(http.StatusBadRequest, "VALIDATION_ERROR", "email is required") 
+	}
+	if !emailRegex.MatchString(req.Email) {
+		return utils.NewAppError(http.StatusBadRequest, "VALIDATION_ERROR", "invalid email format") 
+	}
+
+	if err := h.resetService.RequestReset(c.Request().Context(), req.Email); err != nil {
+		return utils.NewAppError(http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{
+		"message": "パスワードリセットの手順をメールで送信しました（登録済みの場合）",
+	})
 }
 
 // ResetPassword POST /api/v1/auth/password-reset/confirm
