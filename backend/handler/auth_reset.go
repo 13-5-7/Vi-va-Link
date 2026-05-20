@@ -2,12 +2,12 @@ package handler
 
 import (
 	"context"
-	//"errors"
+	"errors"
 	"net/http"
 	"log"
 
-	//"github.com/bus-logistics/backend/repository"
-	// "github.com/bus-logistics/backend/service"
+	"github.com/bus-logistics/backend/repository"
+	"github.com/bus-logistics/backend/service"
 	"github.com/bus-logistics/backend/utils"
 	"github.com/labstack/echo/v4"
 )
@@ -57,6 +57,30 @@ func (h *PasswordResetHandler) RequestReset(c echo.Context) error {
 // ResetPassword POST /api/v1/auth/password-reset/confirm
 // トークンを検証してパスワードを更新する
 func (h *PasswordResetHandler) ResetPassword(c echo.Context) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("-----handler/auth_reset.go ResetPassword called-----")
+
+	var req struct {
+		Token       string `json:"token"`
+		NewPassword string `json:"new_password"`
+	}
+	if err := c.Bind(&req); err != nil {
+		return utils.NewAppError(http.StatusBadRequest, "BAD_REQUEST", "invalid request body")
+	}
+	if utils.IsEmpty(req.Token) || utils.IsEmpty(req.NewPassword) {
+		return utils.NewAppError(http.StatusBadRequest, "VALIDATION_ERROR", "token and new_password are required")
+	}
+	if len(req.NewPassword) < 8 {
+		return utils.NewAppError(http.StatusBadRequest, "VALIDATION_ERROR", "password must be at least 8 characters")
+	}
+
+	if err := h.resetService.ResetPassword(c.Request().Context(), req.Token, req.NewPassword); err != nil {
+		if errors.Is(err, service.ErrResetTokenInvalid) || errors.Is(err, repository.ErrTokenNotFound) {
+			return utils.NewAppError(http.StatusBadRequest, "INVALID_RESET_TOKEN", "リセットトークンが無効または期限切れです")
+		}
+		return utils.NewAppError(http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{
+		"message": "パスワードを更新しました",
+	})
 }
