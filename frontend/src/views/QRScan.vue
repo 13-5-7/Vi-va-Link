@@ -156,5 +156,93 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios'
+import QRScanner from '../components/QRScanner.vue'
+import { API_PATH } from '@/const'
 
+const router = useRouter()
+const scanning = ref(false)
+const processing = ref(false)
+const result = ref(null)
+const manualInput = ref('')
+
+function startScan() { scanning.value = true; result.value = null }
+function stopScan() { scanning.value = false }
+
+const nextStatus = {
+  accepted: 'loaded',
+  loaded: 'in_transit',
+  in_transit: 'delivered',
+}
+
+// QRコードをスキャンした際に、その荷物の状況を取得し、次のステータスへ更新する
+async function onScanned(trackingNumber) {
+  if (!trackingNumber?.trim()) return
+  scanning.value = false
+  processing.value = true
+  result.value = null
+  try {
+    const infoRes = await axios.get(`${API_PATH.TRACKING}/${trackingNumber.trim()}`)
+    const booking = infoRes.data
+    const currentStatus = booking.status
+
+    if (currentStatus === 'delivered') {
+      result.value = { success: false, error: 'この荷物はすでに配達完了です' }
+      return
+    }
+
+    if (currentStatus === 'cancelled') {
+      result.value = { success: false, error: 'この荷物はキャンセル済みです' }
+      return
+    }
+
+    const next = nextStatus[currentStatus]
+    if (!next) {
+      result.value = { success: false, error: `現在のステータス「${statusLabel(currentStatus)}」からは更新できません` }
+      return
+    }
+
+    await axios.patch(`${API_PATH.BOOKINGS}/${booking.booking_id || infoRes.data.id}/status`, { status: next })
+
+    result.value = {
+      success: true,
+      tracking_number: trackingNumber.trim(),
+      old_status: currentStatus,
+      new_status: next,
+    }
+    manualInput.value = ''
+  } catch (err) {
+    if (err.response?.status === 404) {
+      result.value = { success: false, error: '追跡番号が見つかりません' }
+    } else {
+      result.value = { success: false, error: err.response?.data?.error?.message || '更新に失敗しました' }
+    }
+  } finally {
+    processing.value = false
+  }
+}
+
+// パラメーター初期化
+function reset() { result.value = null; scanning.value = false; manualInput.value = '' }
+
+// ステータスマッピング
+function statusLabel(s) {
+  return { accepted: '受付済', loaded: '積載済', in_transit: '輸送中', delivered: '配達済' }[s] || s
+}
+
+// ステータスのクラスマッピング
+function statusClass(s) {
+  return { accepted: 'bg-blue-100 text-blue-800', loaded: 'bg-orange-100 text-orange-700', in_transit: 'bg-purple-100 text-purple-800', delivered: 'bg-green-100 text-green-800' }[s] || 'bg-gray-100 text-gray-600'
+}
+
+// メッセージマッピング
+function actionMessage(s) {
+  return {
+    loaded: '✅ 荷物の受け取りを記録しました（荷主が置いた）',
+    in_transit: '🚌 積み込みを記録しました（運転手が積んだ）',
+    delivered: '📦 配達完了を記録しました',
+  }[s] || ''
+}
 </script>
