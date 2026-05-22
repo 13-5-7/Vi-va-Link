@@ -26,7 +26,7 @@ CREATE TABLE schedules (
   max_weight_kg FLOAT8 NOT NULL,
   max_size_cm FLOAT8 NOT NULL,
   avail_weight_kg FLOAT8 NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'full', 'departed')),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'full', 'departed','cancelled')),
   route_geojson JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

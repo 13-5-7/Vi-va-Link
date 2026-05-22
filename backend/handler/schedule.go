@@ -42,7 +42,7 @@ type createScheduleRequest struct {
 	RouteGeoJSON json.RawMessage `json:"route_geojson"`
 }
 
-// List returns the operator's own schedules
+// List ログインオペレータのスケジュール情報を取得する
 func (h *ScheduleHandler) List(c echo.Context) error {
 	log.Println("----handler List called-----")
 
@@ -72,7 +72,7 @@ func (h *ScheduleHandler) List(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"schedules": result})
 }
 
-// Create registers a new schedule for the operator
+// Create オペレータの新しいスケジュールを登録する
 func (h *ScheduleHandler) Create(c echo.Context) error {
 	log.Println("----handler Create called-----")
 
@@ -125,7 +125,7 @@ func (h *ScheduleHandler) Create(c echo.Context) error {
 	return c.JSON(http.StatusCreated, scheduleToMap(*schedule, false))
 }
 
-// Search searches schedules by location and time range (for shippers)
+// Search 場所と時間範囲を元にスケジュールを検索する（荷主用）
 func (h *ScheduleHandler) Search(c echo.Context) error {
 	log.Println("----handler Search called-----")
 
@@ -209,8 +209,7 @@ func (h *ScheduleHandler) Search(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"schedules": result})
 }
 
-
-// UpdateStatus updates the schedule status and cascades to bookings
+// UpdateStatus スケジュールのステータスを更新し、関連する予約データへ自動反映する
 func (h *ScheduleHandler) UpdateStatus(c echo.Context) error {
 	log.Println("----handler UpdateStatus called-----")
 
@@ -287,7 +286,7 @@ func (h *ScheduleHandler) GetByID(c echo.Context) error {
 	return c.JSON(http.StatusOK, scheduleToMap(*schedule, true))
 }
 
-// Delete removes a schedule (only if no bookings and not departed)
+// Delete スケジュールを削除する（予約がなく出発前のものに限る）
 func (h *ScheduleHandler) Delete(c echo.Context) error {
 	log.Println("----handler Delete called-----")
 
