@@ -108,11 +108,12 @@ func (r *ScheduleRepository) AddAvailWeight(ctx context.Context, id uuid.UUID, d
 	return err
 }
 
+// Delete 指定されたIDのスケジュールを論理削除（ステータスを cancelled に変更）する
 func (r *ScheduleRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	log.Println("----repository Delete called-----")
 
 	// データベースからスケジュールを削除する
-	_, err := r.pool.Exec(ctx, `DELETE FROM schedules WHERE id = $1`, id)
+	_, err := r.pool.Exec(ctx, `UPDATE schedules SET status = 'cancelled' WHERE id = $1`, id)
 	return err
 }
 

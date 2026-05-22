@@ -29,7 +29,7 @@ type createBookingRequest struct {
 	RecipientAddr  string    `json:"recipient_addr"`
 }
 
-// List returns the shipper's own bookings
+// List ログイン荷主の予約情報を取得する
 func (h *BookingHandler) List(c echo.Context) error {
 	log.Println("----handler List called-----")
 
@@ -136,13 +136,13 @@ func (h *BookingHandler) Create(c echo.Context) error {
 	})
 }
 
-// GetByID returns a single booking by ID
+// GetByID IDを元に予約データを１件取得する
 func (h *BookingHandler) GetByID(c echo.Context) error {
 	// TODO: ここから自分の手で実装する
     panic("未実装：ここから製造実験開始")
 }
 
-// Cancel は予約をキャンセルする（ステータスが accepted の場合のみ可能）
+// Cancel 予約をキャンセルする（ステータスが accepted の場合のみ可能）
 func (h *BookingHandler) Cancel(c echo.Context) error {
 	log.Println("----handler Cancel called-----")
 
