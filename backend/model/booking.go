@@ -24,10 +24,11 @@ var StatusOrder = map[BookingStatus]int{
 	BookingStatusDelivered: 3,
 }
 
-// CanTransitionTo は現在のステータスから次のステータスへの遷移が有効かチェック
+// CanTransitionTo 現在のステータスから次のステータスへの遷移が有効かチェック
 func (s BookingStatus) CanTransitionTo(next BookingStatus) bool {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	currentOrder, ok1 := StatusOrder[s]
+	nextOrder, ok2 := StatusOrder[next]
+	return ok1 && ok2 && nextOrder > currentOrder
 }
 
 type Booking struct {

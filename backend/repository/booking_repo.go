@@ -58,10 +58,21 @@ func (r *BookingRepository) Create(ctx context.Context, tx pgx.Tx, booking *mode
 	return scanBooking(row)
 }
 
-// FindByID はIDでbookingを検索する
+// FindByID IDでbookingを検索する
 func (r *BookingRepository) FindByID(ctx context.Context, id uuid.UUID) (*model.Booking, error) {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("----handler/booking_repo.go FindByID called-----")
+
+	row := r.pool.QueryRow(ctx,
+		`SELECT `+bookingColumns+` FROM bookings WHERE id = $1`, id,
+	)
+	b, err := scanBooking(row)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return b, nil
 }
 
 // FindByTrackingNumber はトラッキング番号でbookingを検索し取得結果を返す
@@ -115,10 +126,15 @@ func (r *BookingRepository) ListByShipper(ctx context.Context, shipperID uuid.UU
 	return bookings, rows.Err()
 }
 
-// UpdateStatus はトランザクション内でbookingのステータスをUPDATEする
+// UpdateStatus トランザクション内でbookingのステータスをUPDATEする
 func (r *BookingRepository) UpdateStatus(ctx context.Context, tx pgx.Tx, id uuid.UUID, status model.BookingStatus) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("----repository/booking_repo.go UpdateStatus called-----")
+
+	_, err := tx.Exec(ctx,
+		`UPDATE bookings SET status = $1, status_updated_at = NOW() WHERE id = $2`,
+		status, id,
+	)
+	return err
 }
 
 // ListBySchedule はスケジュールIDに紐づくbooking一覧を返す
