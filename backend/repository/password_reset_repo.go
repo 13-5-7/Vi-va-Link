@@ -29,10 +29,24 @@ func NewPasswordResetRepository(pool *pgxpool.Pool) *PasswordResetRepository {
 	return &PasswordResetRepository{pool: pool}
 }
 
-// Create は新しいパスワードリセットトークンを作成する
+// Create 新しいパスワードリセットトークンを作成する
 func (r *PasswordResetRepository) Create(ctx context.Context, userID uuid.UUID, token string, expiresAt time.Time) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("-----repository/password_reset_repo.go Create called")
+
+	_, err := r.pool.Exec(ctx,
+		`UPDATE password_reset_tokens SET used_at = NOW()
+		 WHERE user_id = $1 AND used_at IS NULL AND expires_at > NOW()`,
+		userID,
+	)
+	if err != nil {
+		return err
+	}
+
+	_, err = r.pool.Exec(ctx,
+		`INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)`,
+		userID, token, expiresAt,
+	)
+	return err
 }
 
 // FindValidToken 有効なトークンを検索する（未使用・期限内）

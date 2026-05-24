@@ -66,8 +66,43 @@ func (s *TrackingService) GetByTrackingNumber(ctx context.Context, trackingNumbe
 	}, nil
 }
 
-// UpdateStatus はステータスを更新する（前方向遷移のみ許可）
+// UpdateStatus ステータスを更新する（前方向遷移のみ許可）
 func (s *TrackingService) UpdateStatus(ctx context.Context, bookingID uuid.UUID, newStatus model.BookingStatus, operatorID uuid.UUID) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("----service/tracking_service.go UpdateStatus called-----")
+
+	booking, err := s.bookingRepo.FindByID(ctx, bookingID)
+	if err != nil {
+		return err
+	}
+	if booking == nil {
+		return ErrBookingNotFound
+	}
+
+	if !booking.Status.CanTransitionTo(newStatus) {
+		return ErrInvalidStatusTransition
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				log.Printf("rollback failed: %v", rbErr)
+			}
+		}
+	}()
+
+	oldStatus := booking.Status
+
+	if err = s.bookingRepo.UpdateStatus(ctx, tx, bookingID, newStatus); err != nil {
+		return err
+	}
+
+	if err = s.trackingRepo.InsertStatusLog(ctx, tx, bookingID, oldStatus, newStatus, operatorID); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }

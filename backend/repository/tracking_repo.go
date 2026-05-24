@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"log"
 
 	"github.com/bus-logistics/backend/model"
 	"github.com/google/uuid"
@@ -17,8 +18,14 @@ func NewTrackingRepository(pool *pgxpool.Pool) *TrackingRepository {
 	return &TrackingRepository{pool: pool}
 }
 
-// InsertStatusLog はステータス変更ログを booking_status_logs に挿入する
+// InsertStatusLog ステータス変更ログを booking_status_logs に挿入する
 func (r *TrackingRepository) InsertStatusLog(ctx context.Context, tx pgx.Tx, bookingID uuid.UUID, oldStatus, newStatus model.BookingStatus, changedBy uuid.UUID) error {
-	// TODO: ここから自分の手で実装する
-    panic("未実装：ここから製造実験開始")
+	log.Println("----service/tracking_repo.go InsertStatusLog called-----")
+
+	_, err := tx.Exec(ctx,
+		`INSERT INTO booking_status_logs (booking_id, old_status, new_status, changed_by)
+		VALUES ($1, $2, $3, $4)`,
+		bookingID, oldStatus, newStatus, changedBy,
+	)
+	return err
 }
